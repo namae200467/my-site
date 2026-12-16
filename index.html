@@ -38,22 +38,6 @@ ymab('metrika.114233079', 'init'/*, {clientFeatures}, {callback}*/);
         Перейти в каталог
     </a>
 
-    <script>
-        (function() {
-            let group = localStorage.getItem('ab_test_group');
-            
-            if (!group) {
-                group = Math.random() < 0.5 ? 'a' : 'b';
-                localStorage.setItem('ab_test_group', group);
-            }
-
-            const targetUrl = group === 'a' 
-                ? 'catalog.html?utm_source=ab_test&utm_medium=group_a' 
-                : 'catalog-b.html?utm_source=ab_test&utm_medium=group_b';
-
-            document.getElementById('main-catalog-btn').href = targetUrl;
-            document.getElementById('nav-catalog').href = targetUrl;
-        })();
-    </script>
+    
 </body>
 </html>
