@@ -1,0 +1,66 @@
+import math
+from scipy import stats
+import numpy as np
+
+
+def analyze_ab(name, x_a, n_a, x_b, n_b):
+    p_a = x_a / n_a
+    p_b = x_b / n_b
+    diff = p_b - p_a
+    rel_diff = diff / p_a
+
+    p_pool = (x_a + x_b) / (n_a + n_b)
+    se_pool = math.sqrt(p_pool * (1 - p_pool) * (1 / n_a + 1 / n_b))
+    z = diff / se_pool
+    p_val_z = 2 * (1 - stats.norm.cdf(abs(z)))
+
+    se_diff = math.sqrt(p_a * (1 - p_a) / n_a + p_b * (1 - p_b) / n_b)
+    ci_low = (diff - 1.96 * se_diff) * 100
+    ci_high = (diff + 1.96 * se_diff) * 100
+
+    _, p_val_fisher = stats.fisher_exact([[x_a, n_a - x_a], [x_b, n_b - x_b]])
+
+    z_srm = (n_b / (n_a + n_b) - 0.5) / math.sqrt(0.25 / (n_a + n_b))
+    p_srm = 2 * (1 - stats.norm.cdf(abs(z_srm)))
+
+    print(f"=== {name} ===")
+    print(f"Конверсия A: {p_a:.2%} ({x_a}/{n_a}) | Конверсия B: {p_b:.2%} ({x_b}/{n_b})")
+    print(f"Прирост: {diff * 100:+.2f} п. п. ({rel_diff * 100:+.2f}%)")
+    print(f"z-тест: z = {z:.3f}, p-value = {p_val_z:.4f}")
+    print(f"95% ДИ прироста: [{ci_low:.2f}; {ci_high:.2f}] п. п.")
+    print(f"Точный тест Фишера: p-value = {p_val_fisher:.4f}")
+    print(f"Проверка SRM (50/50): z = {z_srm:.3f}, p-value = {p_srm:.4f}\n")
+
+
+def wilson_ci(x, n, z=1.96):
+    p = x / n
+    denom = 1 + z**2 / n
+    center = p + z**2 / (2 * n)
+    half = z * math.sqrt((p * (1 - p) + z**2 / (4 * n)) / n)
+    return (center - half) / denom * 100, (center + half) / denom * 100
+
+
+def sus_stats(label, scores):
+    n = len(scores)
+    mean = np.mean(scores)
+    sd = np.std(scores, ddof=1)
+    se = sd / math.sqrt(n)
+    t_crit = stats.t.ppf(0.975, df=n - 1)
+    low = max(0.0, mean - t_crit * se)
+    high = min(100.0, mean + t_crit * se)
+    print(f"SUS ({label}, n={n}): среднее = {mean:.1f}, SD = {sd:.2f}, 95% ДИ = [{low:.1f}; {high:.1f}]")
+
+
+if __name__ == "__main__":
+    # 1. Данные A/B-теста
+    analyze_ab("Выгрузка Яндекс Метрики (team_file.xlsx)", x_a=130, n_a=159, x_b=50, n_b=71)
+    analyze_ab("Очищенный отчёт Вариокуба", x_a=81, n_a=94, x_b=54, n_b=68)
+
+    # 2. Данные юзабилити-теста (usability.xlsx)
+    print("=== Юзабилити-тест ===")
+    w_low, w_high = wilson_ci(5, 5)
+    print(f"Успех без подсказок (5/5 = 100%): 95% ДИ Уилсона = [{w_low:.2f}%; {w_high:.2f}%]")
+    sus_stats("Все участники", [90, 55, 97.5, 85, 90])
+    sus_stats("Версия A", [90, 97.5, 90])
+    sus_stats("Версия B", [55, 85])
+
